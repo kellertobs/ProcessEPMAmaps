@@ -212,7 +212,7 @@ set(gca,TL{:},FS{:},'Xtick',0:k)
 
 % plot PCA loading maps
 fh6 = figure(6); clf;
-set(fh6,'Units','inches','Position',[1 1 16 12]);
+set(fh6,'Units','inches','Position',[1 1 16 24]);
 
 Nrow = floor(sqrt(k+1));
 Ncol = ceil((k+1)/Nrow);
@@ -228,40 +228,40 @@ end
 %[text] ## Reduce Data Dimensions
   %[control:button:2fd1]{"position":[1,2]}
 
-p =1; %[control:slider:14fb]{"position":[4,5]}
+p =6; %[control:slider:14fb]{"position":[4,5]}
 
 % reduce data to p principal components
 Fp = PC(1:p,:);
 Ap = zeros(size(OxdVec,1),p);
 Ap(valvec,:) = PA(:,1:p);
-OxdPC = Ap*Fp + mean(OxdVec(:,Si:K).*valvec);
-Rp = sum((OxdPC-OxdVec(:,Si:K).*valvec).^2,2)./sum((OxdVec(:,Si:K).*valvec).^2,2);
+OxdRed = Ap*Fp + mean(OxdVec(valvec,Si:K));
+Rp = zeros(size(OxdVec,1),1);
+Rp(valvec,:) = sum((OxdRed(valvec,:)-OxdVec(valvec,Si:K)).^2,2)./sum((OxdVec(valvec,Si:K)).^2,2);
 
-% plot PCA false colour images
 fh7 = figure(7); clf;
-set(fh7,UN{:},'Position',[1 1 12 8]);
+set(fh7,'Units','centimeters','Position',[1 1 32 48]);
 
-subplot(1,3,1)
-RGB = OxdPC(:,[Si,Al,Ti]);
-RGB = valvec.*(RGB - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:)))) ./ ((mean(RGB(valvec,:))+sat*std(RGB(valvec,:))) - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:))));
-imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
-set(gca,TL{:},Fs{:})
-title('RGB: SiO$_2$, Al$_2$O$_3$, TiO$_2$',TX{:},FL{:})
+n=1;
+for i=1:4
+    for j=1:2
+        n = n+1;
+        if n<=8
+        subplot(4,2,n-1)
+        scatter(OxdVec(valvec,1),OxdVec(valvec,n),20,'filled','MarkerEdgeColor','k','MarkerFaceColor','k','MarkerEdgeAlpha',0.05,'MarkerFaceAlpha',0.05); axis tight; box on; hold on
+        scatter(OxdRed(valvec,1),OxdRed(valvec,n),20,'filled','MarkerEdgeColor','b','MarkerFaceColor','b','MarkerEdgeAlpha',0.2,'MarkerFaceAlpha',0.2); 
+        for ip = 1:p
+            plot([mean(OxdRed(valvec,1)) - 2*PC(ip,1),mean(OxdRed(valvec,1)) + 2*PC(ip,1)],[mean(OxdRed(valvec,n)) - 2*PC(ip,n),mean(OxdRed(valvec,n)) + 2*PC(ip,n)],'Color',(1+ip/p)^2/2.*[0.5 0.05 0.05],'LineWidth',2.5)
+        end
+        set(gca,TL{:},LW{:},FS{:});
+        xlabel([OxdNames{1},' [wt\%]'],FL{:},TX{:});
+        ylabel([OxdNames{n},' [wt\%]'],FL{:},TX{:});
+        end
+    end
+end
 
-subplot(1,3,2)
-RGB = OxdPC(:,[Fe,Mg,Ca]);
-RGB = valvec.*(RGB - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:)))) ./ ((mean(RGB(valvec,:))+sat*std(RGB(valvec,:))) - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:))));
-imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
-set(gca,TL{:},Fs{:})
-title('RGB: FeO, MgO, CaO',TX{:},FL{:})
-
-subplot(1,3,3)
-RGB = OxdPC(:,[K,Na,Ca]);
-RGB = valvec.*(RGB - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:)))) ./ ((mean(RGB(valvec,:))+sat*std(RGB(valvec,:))) - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:))));
-imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
-set(gca,TL{:},Fs{:})
-title('RGB: K$_2$O, Na$_2$O, CaO',TX{:},FL{:})
-%[text] **Fig. 7:** False-colour images of reduced data showing images of (left to right) RGB = \[TiO2, SiO2, Al2O3\]; \[FeO, MgO, CaO\]; \[K2O, Na2O, CaO\].
+sgtitle('Harker diagrams',FL{:},TX{:});
+%[text] **Fig. 7:** Harker diagrams of data projected into reduced principal component space (blue points) compared to full data (black points) with principal coordinate directions indicated (red bars).
+% plot reduced PCA loadings as false colour images
 fh8 = figure(8); clf;
 set(fh8,UN{:},'Position',[1 1 12 8]);
 
@@ -281,11 +281,36 @@ imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
 set(gca,TL{:},Fs{:})
 title(['RGB: PC',int2str(ic(1)),', PC',int2str(ic(2)),', PC',int2str(ic(3))],TX{:},FL{:})
 %[text] **Fig. 8:** False-colour images of reduced principal component loading.
+% plot PCA false colour images
+fh9 = figure(9); clf;
+set(fh9,UN{:},'Position',[1 1 12 8]);
+
+subplot(1,3,1)
+RGB = OxdRed(:,[Si,Al,Ti]);
+RGB = valvec.*(RGB - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:)))) ./ ((mean(RGB(valvec,:))+sat*std(RGB(valvec,:))) - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:))));
+imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
+set(gca,TL{:},Fs{:})
+title('RGB: SiO$_2$, Al$_2$O$_3$, TiO$_2$',TX{:},FL{:})
+
+subplot(1,3,2)
+RGB = OxdRed(:,[Fe,Mg,Ca]);
+RGB = valvec.*(RGB - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:)))) ./ ((mean(RGB(valvec,:))+sat*std(RGB(valvec,:))) - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:))));
+imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
+set(gca,TL{:},Fs{:})
+title('RGB: FeO, MgO, CaO',TX{:},FL{:})
+
+subplot(1,3,3)
+RGB = OxdRed(:,[K,Na,Ca]);
+RGB = valvec.*(RGB - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:)))) ./ ((mean(RGB(valvec,:))+sat*std(RGB(valvec,:))) - (mean(RGB(valvec,:))-sat*std(RGB(valvec,:))));
+imagesc(X,Z,permute(reshape(RGB,nx,nz,[]),[2,1,3])); axis equal tight;
+set(gca,TL{:},Fs{:})
+title('RGB: K$_2$O, Na$_2$O, CaO',TX{:},FL{:})
+%[text] **Fig. 9:** False-colour images of reduced data showing images of (left to right) RGB = \[TiO2, SiO2, Al2O3\]; \[FeO, MgO, CaO\]; \[K2O, Na2O, CaO\].
 %%
 %[text] ## Perform Clustering Analysis
   %[control:button:8985]{"position":[1,2]}
 
-c =2; %[control:slider:981f]{"position":[4,5]}
+c =8; %[control:slider:981f]{"position":[4,5]}
 
 % perform k-means clustering analysis
 opts = statset('Display','final');
@@ -315,17 +340,17 @@ Icfull = Icfull_sort;
 % plot trained model map
 ColorClass = batlowK(max(1,min(256,1+round((1:256)/(256/c))*round(256/c))),:);
 
-fh9 = figure(9); clf;
-set(fh9,'Units','inches','Position',[1 1 10 8]);
+fh10 = figure(10); clf;
+set(fh10,'Units','inches','Position',[1 1 10 8]);
 
 imagesc(X,Z,reshape(Icfull,nx,nz).'); colormap(ColorClass); colorbar(TL{:},FS{:}); axis equal tight;
 title('Classified model map',FL{:},TX{:})
 set(gca,TL{:})
-%[text] **Fig. 9:** Cluster classification map.
+%[text] **Fig. 10:** Cluster classification map.
 
 % plot clusters separately
 fh10 = figure(10); clf;
-set(fh10,'Units','inches','Position',[1 1 16 12]);
+set(fh10,'Units','inches','Position',[1 1 16 24]);
 
 Nrow = floor(sqrt(c+1));
 Ncol = ceil((c+1)/Nrow);
